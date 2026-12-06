@@ -2,6 +2,12 @@
 
 Design-stage mechanical files for a supervised responder-training prototype. The first loop is: look at an item, confirm it with a physical control, read an approved short instruction, and link the event to an instructor review.
 
+## Stage 3 working software
+
+For the Vishwakarma Awards entry **VK26-AU-HCI-0032**, open the [equipment-readiness console and setup instructions](https://github.com/labishbardiya/GIG-Assistance-and-Training/tree/prototype/readiness-drill#start-the-bench). This browser-based application runs on a local computer. A trainee confirms an item ID, carries out a supervised check and records a declaration. The instructor can replay the linked attempt and score what was visible. The branch includes the [verification procedure](https://github.com/labishbardiya/GIG-Assistance-and-Training/tree/prototype/readiness-drill#verify-the-build).
+
+The [Hey GIG glasses platform](https://github.com/labishbardiya/gig) provides separate camera and Android companion tools. The [Android release and checksum](https://github.com/labishbardiya/gig/releases/tag/v0.6.6) are public. Using its live feeds requires pairing the companion with a running Hey GIG backend.
+
 ## Files
 
 - [`cad/gig/GIG_parametric_temple_module.scad`](cad/gig/GIG_parametric_temple_module.scad): original parametric clip-on module draft; generic dimensions only.
