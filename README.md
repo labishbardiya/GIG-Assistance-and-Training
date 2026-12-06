@@ -46,6 +46,22 @@ python3 -m unittest discover -s tests -v
 
 These tests use disposable synthetic records and media. They test storage and playback behavior. The team must separately verify actual Pi capture and measure learning on supervised training equipment.
 
+To repeat the browser and recording checks, install Google Chrome, FFmpeg (including ffprobe) and [uv](https://docs.astral.sh/uv/), then run:
+
+```sh
+uv run --with playwright python tools/verify_recordings.py
+```
+
+The check starts a private instance on a free local port, exercises the browser-camera and CSI recording paths with synthetic inputs, decodes each clip’s audio and video, then interrupts an upload and checks the saved recording after a reload and retry. It uses a temporary directory and leaves your drill records alone.
+
+For the physical bench measurement, record a timed run with the actual Pi, item and camera. Measure that specific saved clip:
+
+```sh
+python3 tools/measure_clip.py data/clips/YOUR_RECORDING.webm
+```
+
+Replace the path with the real file. Report the frame count, first-to-last frame interval, average recorded frames per second and longest frame gap alongside the run date and camera placement. This measures the encoded video timeline. A frozen camera can deliver repeated images, so review the clip for visible motion before reporting it as a successful physical trial.
+
 The app stores SQLite records and clips in the ignored `data/` directory; use `--data-dir` to select another location. Local recordings stay on the host. Use aliases and keep identifiable drill footage out of Git. Exported CSV contains the observations; the recording files stay in `data/clips/`. Back up the data directory with the service stopped. This prototype is intended for supervised practice on training equipment. The camera cannot verify pressure or certify an item as fit for service.
 
 ## Files
