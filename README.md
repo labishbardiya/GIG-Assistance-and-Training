@@ -16,6 +16,8 @@ python3 app.py
 
 Open **http://127.0.0.1:8765** on the computer running the app. Allow microphone and camera access for video trials. A USB webcam works through the browser. The default spoken practice prompt is bundled and works offline; an instructor can read an edited prompt aloud if a local speech voice is unavailable.
 
+The console shows the live camera dimensions, microphone level when available, and elapsed time. **Sound on/off** controls the interface clicks and saves the setting on this device. The spoken practice prompt and video playback have separate audio. The console suppresses interface sounds while recording and during unaided retests.
+
 For a ribbon camera, use Raspberry Pi OS with a desktop. On the Pi, in a second terminal:
 
 ```sh

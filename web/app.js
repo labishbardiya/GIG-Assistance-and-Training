@@ -24,6 +24,7 @@ function clock(ms) {
 }
 function update() {
   const phase = studio.phase;
+  window.GIGSound?.sync(["opening", "recording", "stopping"].includes(phase));
   const paper = chosen("mode") === "paper";
   const practice = chosen("phase") === "practice";
   $("config").disabled = phase !== "idle";
@@ -140,6 +141,7 @@ function cameraError(error) {
   studio.phase = "idle";
   studio.allowGap = true;
   closeStream(); update();
+  window.GIGSound?.cue("status");
   status("Capture unavailable. " + error.message + " Reconnect a device and retry, or explicitly time an attempt without video.");
 }
 function reset() {
@@ -165,7 +167,7 @@ async function preview() {
     await openCamera(generation);
     if (generation !== studio.generation) return;
     studio.phase = "idle"; studio.allowGap = false;
-    status("Preview enabled. Check the framing before starting."); update();
+    status("Preview enabled. Check the framing before starting."); update(); window.GIGSound?.cue("status");
   } catch (error) { if (generation === studio.generation) cameraError(error); }
 }
 async function startAttempt(withoutVideo = false) {
@@ -183,6 +185,8 @@ async function startAttempt(withoutVideo = false) {
   try {
     if (!withoutVideo && mode !== "paper") {
       status("Opening camera and microphone…"); await openCamera(generation);
+      if (generation !== studio.generation) return;
+      await window.GIGSound?.waitForOutput();
       if (generation !== studio.generation) return;
       if (!window.MediaRecorder) throw new Error("This browser cannot record video.");
       const mime = ["video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(type => MediaRecorder.isTypeSupported(type));
@@ -296,6 +300,7 @@ async function sendEntry(entry) {
     if (entry.clip) await api("/api/attempts/"+entry.id+"/clip",{method:"PUT",headers:{"Content-Type":entry.clip.type},body:entry.clip});
     try { await queueOperation("delete",entry.id); } catch {}
     pending.delete(entry.id); notice("Attempt saved for " + entry.metadata.item_id + ".");
+    if (entry.metadata.mode !== "paper" && entry.metadata.phase !== "retest") window.GIGSound?.cue("saved");
     if (!$("review-page").hidden) await loadReview();
     return true;
   } catch (error) {
@@ -395,7 +400,10 @@ async function assess(event) {
     const row=await api("/api/attempts/"+id+"/assessment",json("PUT",values));
     const index=attempts.findIndex(a=>a.id===id);
     if (index!==-1) attempts[index]=row;
-    if(selectedId===id) $("assessment-status").textContent="Independent assessment saved.";
+    if(selectedId===id) {
+      $("assessment-status").textContent="Independent assessment saved.";
+      window.GIGSound?.cue("saved");
+    }
     renderList();
   } catch(error) { if(selectedId===id) $("assessment-status").textContent="Assessment not saved. "+error.message+" Try again."; }
   finally { if(selectedId===id) $("save-assessment").disabled=false; }
@@ -404,10 +412,14 @@ function switchPage(review) {
   if(review && studio.phase!=="idle") {
     notice("Finish or discard the current attempt before opening Review."); return;
   }
+  const changed = review === $("review-page").hidden;
+  const previouslyQuiet = window.GIGSound?.isQuiet();
   if (review) { closeStream(); update(); } else { $("playback").pause(); }
   show("record-page",!review); show("review-page",review);
   const active=review?"review-tab":"record-tab", inactive=review?"record-tab":"review-tab";
   $(active).setAttribute("aria-current","page"); $(inactive).removeAttribute("aria-current");
+  window.GIGSound?.sync(["opening", "recording", "stopping"].includes(studio.phase));
+  if(changed && !previouslyQuiet) window.GIGSound?.cue("nav");
   if(review) loadReview();
 }
 $("prompt").value=defaultPrompt;

@@ -22,6 +22,10 @@ ASSETS = {
     "index.html": "text/html; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "csi.js": "text/javascript; charset=utf-8",
+    "optics.js": "text/javascript; charset=utf-8",
+    "sound.js": "text/javascript; charset=utf-8",
+    "console-heading.woff2": "font/woff2",
+    "Barlow-LICENSE.txt": "text/plain; charset=utf-8",
     "style.css": "text/css; charset=utf-8",
     "prompt.wav": "audio/wav",
 }
