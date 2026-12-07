@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06101a">
+  <meta name="description" content="Record an equipment check, replay the trainee’s attempt and review the instructor’s observations on the GIG training bench.">
+  <title>GIG Training Console</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/csi.js" defer></script>
+  <script src="/sound.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/optics.js" defer></script>
+</head>
+<body>
+  <header><div class="top wrap">
+    <div class="brand"><span class="emblem" aria-hidden="true"></span><span class="wordmark">GIG</span><span class="brand-name">Training console</span></div>
+    <nav aria-label="Workspace"><button id="record-tab" aria-current="page">Record</button><button id="review-tab">Review</button></nav>
+    <button id="sound-toggle" type="button" class="sound-toggle" aria-pressed="true" title="Toggle interface sounds"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">Sound on</span></button>
+  </div></header>
+  <main class="wrap">
+    <section id="outbox" hidden aria-label="Pending saves"><h2>Pending saves</h2><div id="pending-list"></div></section>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="record-page">
+      <div class="page-title"><div><h1>Record a drill</h1><p>Capture a hands-on equipment check for instructor review.</p></div></div>
+      <div class="columns">
+        <form id="setup" class="panel settings">
+          <h2>Attempt setup</h2>
+          <fieldset id="config">
+            <label for="unit">Training item ID</label><input id="unit" required maxlength="40" autocomplete="off" placeholder="ID on the item">
+            <label for="participant">Participant alias</label><input id="participant" required maxlength="80" autocomplete="off" placeholder="e.g. Trainee 01">
+            <label class="check-line"><input id="confirmed" type="checkbox" required> I checked the ID on the training item.</label>
+            <fieldset><legend id="arm-label">Trial mode</legend><div class="segments">
+              <label><input type="radio" name="mode" value="glasses" checked><span>Glasses</span></label>
+              <label><input type="radio" name="mode" value="phone"><span>Phone</span></label>
+              <label><input type="radio" name="mode" value="paper"><span>Paper</span></label>
+            </div></fieldset>
+            <fieldset><legend>Phase</legend><div class="segments">
+              <label><input type="radio" name="phase" value="practice" checked><span>Practice</span></label>
+              <label><input type="radio" name="phase" value="retest"><span>Unaided retest</span></label>
+            </div></fieldset>
+            <div id="practice-options">
+              <label for="prompt">Instructor prompt</label><textarea id="prompt" rows="3" maxlength="1000" required></textarea>
+              <label class="check-line"><input id="approved" type="checkbox" required> Instructor approved this practice prompt.</label>
+            </div>
+            <p class="subtle" id="retest-help" hidden>The trainee repeats the check without a prompt.</p>
+          </fieldset>
+        </form>
+
+        <div class="panel capture">
+          <div class="panel-head"><h2 id="capture-heading">Camera &amp; microphone</h2><div class="timer"><span>Elapsed</span><span id="clock" aria-label="Elapsed time">00:00</span></div></div>
+          <div id="viewport" class="viewport">
+            <video id="preview" playsinline muted hidden></video>
+            <div id="live-instruments" hidden><span id="feed-state"></span><span id="feed-format"></span><span id="level-group" hidden>Mic <meter id="mic-level" min="0" max="1" value="0" aria-label="Live microphone level"></meter></span></div>
+            <div id="standby"><canvas id="optic" aria-hidden="true"></canvas><div class="standby-caption"><strong id="standby-title">Camera is off</strong><p id="standby-detail">Preview the training item and check the microphone input.</p></div></div>
+            <div class="view-brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="capture-controls">
+            <div id="devices"><label for="source">Camera source</label><select id="source"><option value="browser">Browser camera (USB)</option><option value="csi">Pi ribbon camera (CSI)</option></select><div id="browser-source"><label for="camera-device">Browser input</label><select id="camera-device"><option value="">Automatic (prefer rear camera)</option></select></div></div>
+            <div class="actions"><button type="button" id="preview-btn" class="secondary">Enable preview</button><button type="button" id="start" class="primary">Start attempt</button><button type="button" id="no-camera" class="secondary" hidden>Time without video</button><button type="button" id="stop" class="primary" hidden>Stop attempt</button><button type="button" id="cancel" class="quiet" hidden>Discard attempt</button></div>
+            <p id="capture-status" role="status" class="subtle"></p>
+            <div id="finish" hidden>
+              <h3>Trainee declaration</h3><label for="declaration">What did the trainee report?</label>
+              <select id="declaration"><option value="">Choose the trainee’s declaration</option><option value="ready">Ready</option><option value="hold">Hold</option><option value="uncertain">Uncertain</option></select>
+              <label id="gap-label" hidden class="check-line"><input id="gap" type="checkbox"> <span id="gap-text">Save this attempt with missing video evidence.</span></label>
+              <button type="button" id="save" class="primary">Save attempt</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="review-page" hidden>
+      <div class="page-title"><div><h1>Review attempts</h1><p>Replay the evidence and record the instructor’s independent observations.</p></div><a class="secondary button-link" href="/api/results.csv" download>Export CSV</a></div>
+      <div class="columns review-columns">
+        <div class="panel settings"><div class="panel-head"><h2>Attempt log</h2><button id="refresh" class="quiet">Refresh</button></div>
+          <label for="filter">Filter by item ID</label><input type="search" id="filter" placeholder="Search training items"><div id="attempt-list"></div>
+        </div>
+        <div class="panel review-detail">
+          <div id="empty-detail"><div class="review-reel" aria-hidden="true"><i></i></div><h2>Evidence review</h2><p>Choose an attempt from the log to inspect its evidence.</p></div>
+          <div id="detail" hidden>
+            <div class="panel-head"><h2 id="detail-title"></h2><span id="detail-duration" class="meta"></span></div>
+            <p id="detail-meta" class="subtle"></p>
+            <video id="playback" controls playsinline hidden></video>
+            <p id="no-clip" class="evidence-note" hidden></p>
+            <form id="assessment-form"><h3>Instructor assessment</h3>
+              <label for="check">Was the pre-use check completed?</label>
+              <select id="check" required><option value="">Choose an observation</option><option value="complete">Complete</option><option value="missed">Missed</option><option value="unknown">Unknown</option></select>
+              <label for="condition">Independent physical inspection</label>
+              <select id="condition" required><option value="">Choose the item’s condition</option><option value="sound">Sound</option><option value="faulty">Faulty</option><option value="unknown">Unknown</option></select>
+              <label for="visibility">Visibility in the recording</label>
+              <select id="visibility" required><option value="">Choose video visibility</option><option value="clear">Clear</option><option value="obscured">Obscured</option><option value="no-video">No video</option></select>
+              <p class="subtle">Use “Unknown” for a check you could not observe. Score the item’s physical condition from independent inspection.</p>
+              <button class="primary" id="save-assessment" type="submit">Save assessment</button>
+              <p id="assessment-status" role="status"></p>
+            </form>
+            <details><summary>Trainee declaration and practice prompt</summary><p id="detail-report"></p></details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
